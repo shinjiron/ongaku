@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AudioVault">
+  <meta name="theme-color" content="#0a0a0f">
+  <title>AudioVault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --surface2: #1c1c26;
+      --border: #2a2a3a;
+      --accent: #7c6dfa;
+      --accent2: #fa6d9a;
+      --text: #e8e8f0;
+      --text2: #888898;
+      --text3: #444458;
+      --success: #6dfaaa;
+      --warn: #fad96d;
+      --radius: 16px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.6;
+    }
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10,10,15,0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+    .btn-icon {
+      width: 36px; height: 36px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 16px;
+    }
+    .btn-icon:active { transform: scale(0.92); background: var(--surface2); }
+    #connectScreen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100vh - 70px);
+      padding: 40px 24px;
+      text-align: center;
+      gap: 24px;
+    }
+    .connect-icon {
+      width: 80px; height: 80px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px;
+      box-shadow: 0 20px 60px rgba(124,109,250,0.4);
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .connect-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 26px; line-height: 1.2; }
+    .connect-desc { color: var(--text2); font-size: 13px; line-height: 1.7; max-width: 300px; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      padding: 16px 32px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 8px 30px rgba(124,109,250,0.35);
+      width: 100%;
+      max-width: 300px;
+    }
+    .btn-primary:active { transform: scale(0.96); }
+    .setup-steps {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: left;
+      width: 100%;
+      max-width: 340px;
+    }
+    .setup-step { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; }
+    .setup-step + .setup-step { border-top: 1px solid var(--border); }
+    .step-num {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 1px solid var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+      color: var(--accent);
+      flex-shrink: 0;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+    }
+    .step-text { font-size: 12px; color: var(--text2); line-height: 1.5; padding-top: 2px; }
+    .step-text strong { color: var(--text); }
+    .input-group { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 8px; }
+    .input-label { font-size: 11px; color: var(--text2); letter-spacing: 0.05em; text-transform: uppercase; }
+    .text-input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .text-input:focus { border-color: var(--accent); }
+    .text-input::placeholder { color: var(--text3); }
+    #mainApp { display: none; padding-bottom: 100px; }
+    .stats-bar { display: flex; gap: 1px; background: var(--border); border-bottom: 1px solid var(--border); }
+    .stat-item { flex: 1; background: var(--surface); padding: 12px 16px; text-align: center; }
+    .stat-value { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; color: var(--accent); }
+    .stat-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+    .section { padding: 20px; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text2); }
+    .folder-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 0 20px 16px; scrollbar-width: none; }
+    .folder-tabs::-webkit-scrollbar { display: none; }
+    .folder-tab {
+      flex-shrink: 0;
+      padding: 8px 16px;
+      border-radius: 100px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text2);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .folder-tab.active { background: var(--accent); border-color: var(--accent); color: white; }
+    .folder-tab .count { font-size: 10px; opacity: 0.7; background: rgba(255,255,255,0.15); padding: 1px 6px; border-radius: 100px; }
+    .audio-list { display: flex; flex-direction: column; gap: 10px; padding: 0 20px; }
+    .audio-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .audio-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: linear-gradient(180deg, var(--accent), var(--accent2));
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .audio-card.active::before, .audio-card:active::before { opacity: 1; }
+    .audio-card.done { opacity: 0.6; }
+    .audio-card.done::before { background: var(--success); opacity: 1; }
+    .audio-card-top { display: flex; align-items: flex-start; gap: 12px; }
+    .play-btn {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      font-size: 14px;
+      box-shadow: 0 4px 16px rgba(124,109,250,0.3);
+      transition: transform 0.2s;
+    }
+    .audio-card.playing .play-btn { animation: pulse 1.5s ease-in-out infinite; }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 4px 16px rgba(124,109,250,0.3); }
+      50% { box-shadow: 0 4px 30px rgba(124,109,250,0.7); }
+    }
+    .audio-info { flex: 1; min-width: 0; }
+    .audio-name { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 14px; line-height: 1.3; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .audio-meta { font-size: 11px; color: var(--text3); display: flex; gap: 10px; flex-wrap: wrap; }
+    .meta-tag { display: flex; align-items: center; gap: 4px; }
+    .audio-card-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+    .progress-bar-wrap { flex: 1; height: 3px; background: var(--surface2); border-radius: 2px; overflow: hidden; margin-right: 12px; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 2px; transition: width 0.3s; }
+    .badge-done { font-size: 10px; padding: 3px 8px; border-radius: 100px; background: rgba(109,250,170,0.15); color: var(--success); border: 1px solid rgba(109,250,170,0.3); cursor: pointer; }
+    .badge-unread { font-size: 10px; padding: 3px 8px; border-radius: 100px; background: rgba(124,109,250,0.15); color: var(--accent); border: 1px solid rgba(124,109,250,0.3); cursor: pointer; }
+    .last-played { font-size: 10px; color: var(--text3); }
+    #playerBar {
+      position: fixed;
+      bottom: 0;
+      left: 0; right: 0;
+      background: rgba(19,19,26,0.95);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid var(--border);
+      padding: 12px 20px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      display: none;
+      z-index: 200;
+    }
+    .player-title { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; }
+    .player-controls { display: flex; align-items: center; gap: 12px; }
+    .player-btn { background: none; border: none; color: var(--text); font-size: 18px; cursor: pointer; padding: 6px; transition: opacity 0.2s; }
+    .player-btn:active { opacity: 0.5; }
+    .player-progress { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .player-seek { width: 100%; height: 3px; -webkit-appearance: none; background: var(--surface2); border-radius: 2px; outline: none; cursor: pointer; }
+    .player-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); cursor: pointer; }
+    .player-time { display: flex; justify-content: space-between; font-size: 10px; color: var(--text3); }
+    .player-main-btn { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 18px; border: none; cursor: pointer; box-shadow: 0 4px 16px rgba(124,109,250,0.4); flex-shrink: 0; }
+    .speed-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text2); border-radius: 8px; padding: 4px 8px; font-family: 'DM Mono', monospace; font-size: 11px; cursor: pointer; }
+    .loading { display: flex; align-items: center; justify-content: center; padding: 60px 20px; flex-direction: column; gap: 16px; color: var(--text2); font-size: 13px; }
+    .spinner { width: 32px; height: 32px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty { text-align: center; padding: 60px 20px; color: var(--text3); font-size: 13px; line-height: 1.8; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); z-index: 500; display: none; align-items: flex-end; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: var(--surface); border-top: 1px solid var(--border); border-radius: 24px 24px 0 0; padding: 24px 20px; padding-bottom: max(24px, env(safe-area-inset-bottom)); width: 100%; max-height: 70vh; overflow-y: auto; animation: slideUp 0.3s ease; }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+    .modal-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 16px; }
+    .history-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+    .history-time { color: var(--text3); font-size: 11px; }
+    .divider { height: 1px; background: var(--border); margin: 0 20px; }
+    .toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-20px); background: var(--surface2); border: 1px solid var(--border); border-radius: 100px; padding: 10px 20px; font-size: 13px; color: var(--text); opacity: 0; transition: all 0.3s; z-index: 9998; white-space: nowrap; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    audio { display: none; }
+    .btn-small { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; color: var(--text2); font-family: 'DM Mono', monospace; font-size: 11px; cursor: pointer; }
+    .btn-small:active { opacity: 0.7; }
+    .folder-name { font-size: 11px; color: var(--accent2); background: rgba(250,109,154,0.1); padding: 2px 8px; border-radius: 100px; border: 1px solid rgba(250,109,154,0.2); }
+  </style>
+</head>
+<body>
+<div class="header">
+  <div class="logo">AudioVault</div>
+  <div class="header-actions">
+    <div class="btn-icon" id="historyBtn">📋</div>
+    <div class="btn-icon" id="refreshBtn">🔄</div>
+    <div class="btn-icon" id="disconnectBtn" style="display:none">⚙️</div>
+  </div>
+</div>
+<div id="connectScreen">
+  <div class="connect-icon">🎧</div>
+  <div class="connect-title">音声学習を<br>ゲーム化しよう</div>
+  <p class="connect-desc">Google DriveのNotebookLM音声ファイルを管理。いつ聴いたか、どこまで進んだかを自動記録。</p>
+  <div class="setup-steps">
+    <div class="setup-step">
+      <div class="step-num">1</div>
+      <div class="step-text"><strong>Google API Keyを取得</strong><br>Google Cloud Console → Drive API有効化 → APIキー作成</div>
+    </div>
+    <div class="setup-step">
+      <div class="step-num">2</div>
+      <div class="step-text"><strong>APIキーを入力してConnect</strong></div>
+    </div>
+    <div class="setup-step">
+      <div class="step-num">3</div>
+      <div class="step-text"><strong>フォルダIDを指定</strong><br>DriveのURLの folders/[ここ] の部分</div>
+    </div>
+  </div>
+  <div class="input-group">
+    <label class="input-label">Google Drive API Key</label>
+    <input type="text" class="text-input" id="apiKeyInput" placeholder="AIzaSy..." autocomplete="off">
+  </div>
+  <div class="input-group">
+    <label class="input-label">Drive フォルダID（省略可）</label>
+    <input type="text" class="text-input" id="folderIdInput" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs...">
+  </div>
+  <button class="btn-primary" id="connectBtn">🔗 Connect to Google Drive</button>
+</div>
+<div id="mainApp">
+  <div class="stats-bar">
+    <div class="stat-item"><div class="stat-value" id="statTotal">0</div><div class="stat-label">Total</div></div>
+    <div class="stat-item"><div class="stat-value" id="statDone">0</div><div class="stat-label">Listened</div></div>
+    <div class="stat-item"><div class="stat-value" id="statToday">0</div><div class="stat-label">Today</div></div>
+    <div class="stat-item"><div class="stat-value" id="statStreak">0</div><div class="stat-label">Streak🔥</div></div>
+  </div>
+  <div id="folderTabsWrap" style="padding-top:16px">
+    <div class="folder-tabs" id="folderTabs"></div>
+  </div>
+  <div class="divider"></div>
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title" id="listTitle">All Files</div>
+      <button class="btn-small" id="markAllBtn">✓ 全て完了</button>
+    </div>
+  </div>
+  <div id="audioList" class="audio-list"></div>
+</div>
+<div id="playerBar">
+  <div class="player-title" id="playerTitle">—</div>
+  <div class="player-controls">
+    <button class="player-btn" id="skipBackBtn">⏮</button>
+    <button class="player-btn" id="skipBack15">↺15</button>
+    <div class="player-progress">
+      <input type="range" class="player-seek" id="seekBar" value="0" min="0" max="100" step="0.1">
+      <div class="player-time"><span id="currentTime">0:00</span><span id="totalTime">0:00</span></div>
+    </div>
+    <button class="player-btn" id="skipFwd15">↻15</button>
+    <button class="player-main-btn" id="playPauseBtn">▶</button>
+    <button class="speed-btn" id="speedBtn">1x</button>
+  </div>
+</div>
+<div class="modal-overlay" id="historyModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📋 再生履歴</div>
+    <div id="historyList"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<audio id="audioPlayer"></audio>
+<script>
+  const STORAGE_KEY = 'audiovault_v2';
+  let state = { apiKey: '', folderId: '', files: [], folders: {}, history: [], progress: {}, done: {}, streakDays: [] };
+  const audio = document.getElementById('audioPlayer');
+  let currentFileId = null;
+  let speeds = [1, 1.25, 1.5, 1.75, 2];
+  let speedIdx = 0;
+  let activeFolder = 'all';
+
+  function loadState() { try { const s = localStorage.getItem(STORAGE_KEY); if (s) state = { ...state, ...JSON.parse(s) }; } catch(e) {} }
+  function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+  function fmtTime(s) { if (!s || isNaN(s)) return '0:00'; const m = Math.floor(s/60); const sec = Math.floor(s%60); return `${m}:${sec.toString().padStart(2,'0')}`; }
+  function fmtDate(ts) {
+    if (!ts) return null;
+    const d = new Date(ts); const now = new Date(); const diff = now - d;
+    if (diff < 60000) return 'たった今';
+    if (diff < 3600000) return `${Math.floor(diff/60000)}分前`;
+    if (diff < 86400000) return `${Math.floor(diff/3600000)}時間前`;
+    if (diff < 604800000) return `${Math.floor(diff/86400000)}日前`;
+    return d.toLocaleDateString('ja-JP', { month:'short', day:'numeric' });
+  }
+
+  async function fetchDriveFiles(parentId) {
+    const folderId = parentId || state.folderId || 'root';
+    const query = `'${folderId}' in parents and trashed=false`;
+    const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&fields=files(id,name,mimeType,size,parents)&key=${state.apiKey}&pageSize=100`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Drive API error: ${res.status}`);
+    const data = await res.json();
+    return data.files || [];
+  }
+
+  async function loadAllFiles() {
+    document.getElementById('audioList').innerHTML = `<div class="loading"><div class="spinner"></div>Google Driveを取得中...</div>`;
+    try {
+      state.files = []; state.folders = {};
+      const items = await fetchDriveFiles(state.folderId || 'root');
+      const rootFolders = items.filter(f => f.mimeType === 'application/vnd.google-apps.folder');
+      const rootAudio = items.filter(f => isAudio(f));
+      rootAudio.forEach(f => { f._folder = '—'; state.files.push(f); });
+      for (const folder of rootFolders) {
+        state.folders[folder.id] = folder.name;
+        const subItems = await fetchDriveFiles(folder.id);
+        subItems.filter(f => isAudio(f)).forEach(f => { f._folder = folder.name; f._folderId = folder.id; state.files.push(f); });
+      }
+      saveState(); renderApp(); showToast(`✅ ${state.files.length}件のファイルを取得`);
+    } catch (e) { document.getElementById('audioList').innerHTML = `<div class="empty">⚠️ 取得エラー<br><small>${e.message}</small></div>`; }
+  }
+
+  function isAudio(f) { return f.mimeType?.startsWith('audio/') || /\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(f.name); }
+  function getStreamUrl(fileId) { return `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&key=${state.apiKey}`; }
+
+  function renderApp() { updateStats(); renderFolderTabs(); renderList(); }
+
+  function updateStats() {
+    const total = state.files.length;
+    const done = Object.values(state.done).filter(Boolean).length;
+    const todayStart = new Date(); todayStart.setHours(0,0,0,0);
+    const today = state.history.filter(h => h.ts >= todayStart.getTime()).length;
+    const playDays = [...new Set(state.history.map(h => { const d = new Date(h.ts); d.setHours(0,0,0,0); return d.getTime(); }))].sort((a,b) => b-a);
+    let streak = 0; let check = new Date(); check.setHours(0,0,0,0);
+    for (let i = 0; i < 365; i++) { if (playDays.includes(check.getTime())) { streak++; check.setDate(check.getDate()-1); } else break; }
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statDone').textContent = done;
+    document.getElementById('statToday').textContent = today;
+    document.getElementById('statStreak').textContent = streak;
+  }
+
+  function renderFolderTabs() {
+    const tabs = document.getElementById('folderTabs');
+    const folderNames = [...new Set(state.files.map(f => f._folder))];
+    const allCount = state.files.length;
+    let html = `<div class="folder-tab ${activeFolder==='all'?'active':''}" data-folder="all">📁 All <span class="count">${allCount}</span></div>`;
+    folderNames.forEach(name => {
+      const count = state.files.filter(f => f._folder === name).length;
+      html += `<div class="folder-tab ${activeFolder===name?'active':''}" data-folder="${name}">📂 ${name} <span class="count">${count}</span></div>`;
+    });
+    tabs.innerHTML = html;
+    tabs.querySelectorAll('.folder-tab').forEach(tab => { tab.addEventListener('click', () => { activeFolder = tab.dataset.folder; renderFolderTabs(); renderList(); }); });
+  }
+
+  function renderList() {
+    const list = document.getElementById('audioList');
+    const filtered = activeFolder === 'all' ? state.files : state.files.filter(f => f._folder === activeFolder);
+    document.getElementById('listTitle').textContent = activeFolder === 'all' ? 'All Files' : activeFolder;
+    if (filtered.length === 0) { list.innerHTML = `<div class="empty">🎵 ファイルがありません</div>`; return; }
+    list.innerHTML = filtered.map(file => {
+      const isDone = state.done[file.id];
+      const prog = state.progress[file.id] || 0;
+      const lastPlayed = state.history.filter(h => h.id === file.id).sort((a,b) => b.ts - a.ts)[0];
+      const isPlaying = currentFileId === file.id;
+      return `<div class="audio-card ${isDone?'done':''} ${isPlaying?'active playing':''}" data-id="${file.id}" data-name="${escHtml(file.name)}" data-folder="${escHtml(file._folder||'')}">
+        <div class="audio-card-top">
+          <div class="play-btn">${isPlaying?'⏸':'▶'}</div>
+          <div class="audio-info">
+            <div class="audio-name">${escHtml(file.name.replace(/\.(mp3|wav|m4a|ogg|aac|flac)$/i,''))}</div>
+            <div class="audio-meta">
+              ${file._folder?`<span class="folder-name">${escHtml(file._folder)}</span>`:''}
+              ${lastPlayed?`<span class="meta-tag">🕐 ${fmtDate(lastPlayed.ts)}</span>`:'<span class="meta-tag" style="color:var(--text3)">未再生</span>'}
+            </div>
+          </div>
+        </div>
+        <div class="audio-card-bottom">
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${prog}%"></div></div>
+          <span class="${isDone?'badge-done':'badge-unread'} toggle-done" data-id="${file.id}">${isDone?'✓ 完了':'未完了'}</span>
+        </div>
+      </div>`;
+    }).join('');
+    list.querySelectorAll('.audio-card').forEach(card => {
+      card.addEventListener('click', (e) => { if (e.target.classList.contains('toggle-done')) { toggleDone(e.target.dataset.id); return; } playFile(card.dataset.id, card.dataset.name); });
+    });
+  }
+
+  function escHtml(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function toggleDone(id) { state.done[id] = !state.done[id]; saveState(); renderApp(); showToast(state.done[id]?'✅ 完了マーク':'↩ 未完了に戻しました'); }
+
+  function playFile(id, name) {
+    if (currentFileId === id && !audio.paused) { audio.pause(); document.getElementById('playPauseBtn').textContent = '▶'; renderList(); return; }
+    currentFileId = id;
+    audio.src = getStreamUrl(id);
+    audio.playbackRate = speeds[speedIdx];
+    audio.play().catch(e => showToast('⚠️ 再生エラー: ' + e.message));
+    document.getElementById('playerBar').style.display = 'block';
+    document.getElementById('playerTitle').textContent = name.replace(/\.(mp3|wav|m4a|ogg|aac|flac)$/i,'');
+    document.getElementById('playPauseBtn').textContent = '⏸';
+    state.history.push({ id, name, ts: Date.now() });
+    if (state.history.length > 500) state.history = state.history.slice(-500);
+    saveState(); renderList(); updateStats();
+  }
+
+  audio.addEventListener('timeupdate', () => {
+    if (!audio.duration) return;
+    const pct = (audio.currentTime / audio.duration) * 100;
+    document.getElementById('seekBar').value = pct;
+    document.getElementById('currentTime').textContent = fmtTime(audio.currentTime);
+    document.getElementById('totalTime').textContent = fmtTime(audio.duration);
+    if (currentFileId) {
+      state.progress[currentFileId] = Math.round(pct);
+      if (pct > 90 && !state.done[currentFileId]) { state.done[currentFileId] = true; showToast('🎉 完了マークしました！'); }
+      saveState();
+    }
+  });
+
+  audio.addEventListener('ended', () => { document.getElementById('playPauseBtn').textContent = '▶'; renderList(); });
+  document.getElementById('seekBar').addEventListener('input', (e) => { if (audio.duration) audio.currentTime = (e.target.value / 100) * audio.duration; });
+  document.getElementById('playPauseBtn').addEventListener('click', () => { if (audio.paused) { audio.play(); document.getElementById('playPauseBtn').textContent = '⏸'; } else { audio.pause(); document.getElementById('playPauseBtn').textContent = '▶'; } });
+  document.getElementById('skipBack15').addEventListener('click', () => { audio.currentTime = Math.max(0, audio.currentTime - 15); });
+  document.getElementById('skipFwd15').addEventListener('click', () => { audio.currentTime = Math.min(audio.duration, audio.currentTime + 15); });
+  document.getElementById('skipBackBtn').addEventListener('click', () => { audio.currentTime = 0; });
+  document.getElementById('speedBtn').addEventListener('click', () => { speedIdx = (speedIdx+1)%speeds.length; audio.playbackRate = speeds[speedIdx]; document.getElementById('speedBtn').textContent = speeds[speedIdx]+'x'; showToast(`再生速度: ${speeds[speedIdx]}x`); });
+
+  document.getElementById('connectBtn').addEventListener('click', async () => {
+    const key = document.getElementById('apiKeyInput').value.trim();
+    const folder = document.getElementById('folderIdInput').value.trim();
+    if (!key) { showToast('⚠️ APIキーを入力してください'); return; }
+    state.apiKey = key; state.folderId = folder; saveState();
+    document.getElementById('connectScreen').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    document.getElementById('disconnectBtn').style.display = 'flex';
+    await loadAllFiles();
+  });
+
+  document.getElementById('refreshBtn').addEventListener('click', async () => { if (!state.apiKey) { showToast('未接続です'); return; } showToast('🔄 更新中...'); await loadAllFiles(); });
+  document.getElementById('disconnectBtn').addEventListener('click', () => {
+    if (!confirm('設定をリセットしますか？（履歴は保持）')) return;
+    state.apiKey = ''; state.folderId = ''; state.files = []; saveState();
+    document.getElementById('connectScreen').style.display = 'flex';
+    document.getElementById('mainApp').style.display = 'none';
+    document.getElementById('disconnectBtn').style.display = 'none';
+  });
+
+  document.getElementById('markAllBtn').addEventListener('click', () => {
+    const filtered = activeFolder === 'all' ? state.files : state.files.filter(f => f._folder === activeFolder);
+    filtered.forEach(f => { state.done[f.id] = true; }); saveState(); renderApp(); showToast(`✅ ${filtered.length}件を完了マーク`);
+  });
+
+  document.getElementById('historyBtn').addEventListener('click', () => {
+    const modal = document.getElementById('historyModal');
+    const list = document.getElementById('historyList');
+    const sorted = [...state.history].sort((a,b) => b.ts - a.ts).slice(0, 50);
+    list.innerHTML = sorted.length === 0 ? '<div class="empty">まだ再生履歴はありません</div>' :
+      sorted.map(h => `<div class="history-item"><div style="font-size:13px">${escHtml(h.name?.replace(/\.(mp3|wav|m4a|ogg|aac|flac)$/i,'')||'—')}</div><div class="history-time">${fmtDate(h.ts)}</div></div>`).join('');
+    modal.classList.add('show');
+  });
+
+  document.getElementById('historyModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('show'); });
+
+  loadState();
+  if (state.apiKey) {
+    document.getElementById('connectScreen').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    document.getElementById('disconnectBtn').style.display = 'flex';
+    document.getElementById('apiKeyInput').value = state.apiKey;
+    document.getElementById('folderIdInput').value = state.folderId;
+    if (state.files.length > 0) renderApp(); else loadAllFiles();
+  }
+</script>
+</body>
+</html>
